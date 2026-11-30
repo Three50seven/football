@@ -8,6 +8,10 @@ body {
     height: 100%;
 }
 
+html {
+    overscroll-behavior-y: none;
+}
+
 #container {
     min-height: 100%;
     position: relative;
@@ -816,6 +820,7 @@ input[type="radio"][name="selectCoinTossWinner"] {
    stay at the visible edges instead of scrolling away with the team tiles. */
 .team-select-scroller {
     position: relative;
+    padding: 0 40px;
 }
 
 .team-select-container {
@@ -827,6 +832,72 @@ input[type="radio"][name="selectCoinTossWinner"] {
     gap: 10px;
     padding: 10px 0;
     margin: 10px 0;
+    cursor: grab;
+    user-select: none;
+}
+
+.team-select-container .team-name-select,
+.team-select-container .team-name-select label {
+    cursor: inherit;
+}
+
+.team-select-container.is-dragging,
+.team-select-container.is-dragging * {
+    cursor: grabbing;
+}
+
+.team-scroll-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    color: #fff;
+    background: linear-gradient(160deg, #357abd, #183d64);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+    cursor: pointer;
+    z-index: 2;
+}
+
+.team-scroll-arrow::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-top: 3px solid currentColor;
+    border-right: 3px solid currentColor;
+}
+
+.team-scroll-arrow-left {
+    left: 0;
+}
+
+.team-scroll-arrow-left::before {
+    transform: translateX(3px) rotate(-135deg);
+}
+
+.team-scroll-arrow-right {
+    right: 0;
+}
+
+.team-scroll-arrow-right::before {
+    transform: translateX(-3px) rotate(45deg);
+}
+
+.team-scroll-arrow:hover,
+.team-scroll-arrow:focus-visible {
+    background: #357abd;
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.team-scroll-arrow[aria-disabled="true"] {
+    opacity: .3;
+    cursor: default;
+    box-shadow: none;
 }
 
 /* Faded glow showing there is more to scroll to, on whichever side has more */
@@ -844,12 +915,12 @@ input[type="radio"][name="selectCoinTossWinner"] {
 }
 
 .team-select-scroller::before {
-    left: 0;
+    left: 40px;
     background: linear-gradient(to right, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%);
 }
 
 .team-select-scroller::after {
-    right: 0;
+    right: 40px;
     background: linear-gradient(to left, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%);
 }
 

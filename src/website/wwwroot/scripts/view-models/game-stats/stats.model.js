@@ -27,7 +27,9 @@
             ['Third Down Conversions', 'totalThirdDownConversions'],
             ['Fourth Down Conversions', 'totalFourthDownConversions'],
             ['Field Goal Attempts', 'totalFieldGoalAttempts'],
-            ['Field Goals Made', 'totalFieldGoalsMade']
+            ['Field Goals Made', 'totalFieldGoalsMade'],
+            ['Extra Point Attempts', 'totalExtraPointAttempts'],
+            ['Extra Points Made', 'totalExtraPointsMade']
         ];
         return definitions.map(([label, property]) => ({
             label: label,
@@ -76,6 +78,8 @@
             team.totalFourthDownConversions = (team.totalFourthDownConversions || 0) + (teamStatUpdates.totalFourthDownConversions || 0);
             team.totalFieldGoalAttempts = (team.totalFieldGoalAttempts || 0) + (teamStatUpdates.totalFieldGoalAttempts || 0);
             team.totalFieldGoalsMade = (team.totalFieldGoalsMade || 0) + (teamStatUpdates.totalFieldGoalsMade || 0);
+            team.totalExtraPointAttempts = (team.totalExtraPointAttempts || 0) + (teamStatUpdates.totalExtraPointAttempts || 0);
+            team.totalExtraPointsMade = (team.totalExtraPointsMade || 0) + (teamStatUpdates.totalExtraPointsMade || 0);
             team.totalTimePossessionDisplay = UTILITIES.getTimeDisplay(team.totalTimePossession); //recalculate display text since it isn't an observable
 
             self.gamePlayStats(self.gamePlayStats().slice());

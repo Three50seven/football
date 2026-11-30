@@ -52,9 +52,11 @@
                             <span data-bind="text: homeTeamID() ? homeTeamInfo().teamCityAndName() : '[Pick the Home Team]'"></span>
                             <img class="team-select-img" data-bind="attr:{src: homeTeamInfo().teamImage()}, visible: homeTeamID() > 0"/>
                         </div>
+                        
                         <!-- wrapper stays put while the container scrolls, so the edge fades can be pinned to it -->
                         <div class="team-select-scroller">
-                            <div class="team-select-container" data-bind="foreach: MODULES.GameVariables.Teams">
+                            <div class="team-scroll-arrow team-scroll-arrow-left" role="button" tabindex="0" aria-label="Scroll teams left" aria-controls="teamSelectList" title="Scroll teams left"></div>
+                            <div id="teamSelectList" class="team-select-container" data-bind="foreach: MODULES.GameVariables.Teams">
                                 <div class="team-name-select" role="button" tabindex="0" data-bind="click: SelectTeam, event: { keydown: SelectTeamOnKeyDown }, class: teamBgColor(), css: { 'team-selected-home': homeTeamID() === teamId, 'team-selected-away': awayTeamID() === teamId }, attr: { 'aria-label': 'Select ' + teamCityAndName() }">
                                     <label>
                                         <img class="team-select-img" data-bind="attr:{src: teamImage()}" />
@@ -62,7 +64,9 @@
                                     </label>
                                 </div>
                             </div>
+                            <div class="team-scroll-arrow team-scroll-arrow-right" role="button" tabindex="0" aria-label="Scroll teams right" aria-controls="teamSelectList" title="Scroll teams right"></div>
                         </div>
+                        
                     </div>
                     <div data-bind="visible: teamsPicked()">
                         <div data-bind="visible: !coinTossValue() > 0">

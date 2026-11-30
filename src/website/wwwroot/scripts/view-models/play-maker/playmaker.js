@@ -819,7 +819,9 @@ var playMaker = {
         let kickResultNoPlayTime = isTouchback || isPenalty;
         let isFieldGoalAttempt = kickoffType === KICKOFF_TYPES.FIELDGOAL;
         let isFieldGoalMade = isFieldGoalAttempt;
-        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalMade);
+        let isExtraPointAttempt = kickoffType === KICKOFF_TYPES.EXTRAPOINT;
+        let isExtraPointMade = isExtraPointAttempt;
+        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalMade, false, isExtraPointAttempt, isExtraPointMade);
 
         //record/show play results       
         self.currentTeamWithBall(kickingTeam); //set current team with ball to kickoff team briefly to record the correct team name in the history
@@ -1426,6 +1428,13 @@ var playMaker = {
 
         if (thisPlaysResult.isFieldGoalMade || (isFieldGoal && !isReturn && (thisPlaysResult.playResultText || '').includes('GOOD') && !(thisPlaysResult.playResultText || '').includes('NO GOOD')))
             playStatsRecord.totalFieldGoalsMade = 1;
+
+        let isExtraPoint = (thisPlaysResult.playType || '').toLowerCase() === 'extrapoint';
+        if (thisPlaysResult.isExtraPointAttempt || (isExtraPoint && !isReturn))
+            playStatsRecord.totalExtraPointAttempts = 1;
+
+        if (thisPlaysResult.isExtraPointMade || (isExtraPoint && !isReturn && (thisPlaysResult.playResultText || '').includes('GOOD') && !(thisPlaysResult.playResultText || '').includes('NO GOOD')))
+            playStatsRecord.totalExtraPointsMade = 1;
 
         self.UpdateGameStat(playStatsRecord);
     },
