@@ -48,6 +48,17 @@
         else
             return self.awayTeamInfo();
     });
+    self.shouldShowCoinToss = ko.computed(function () {
+        // Show coin toss if teams are picked and no regular game coin toss yet
+        if (self.teamsPicked() && !self.coinTossValue()) {
+            return true;
+        }
+        // Show coin toss if in overtime and no overtime coin toss recorded yet
+        if (self.isOvertimeGame() && self.homeTeamOTPossessions() === 0 && self.awayTeamOTPossessions() === 0) {
+            return true;
+        }
+        return false;
+    });
     self.TossCoin = function () {
         let coinValue = UTILITIES.getRandomInt(1, 2); //pick 1 or 2 randomly, 1=heads, 2=tails
         let coinSideSelected = parseInt($('input[name=selectCoinSide]:checked').val(), 10);
