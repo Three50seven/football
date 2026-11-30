@@ -17,7 +17,18 @@
         }
         self.ChooseCoinSide();
         return picked;
-    });   
+    });
+    self.shouldShowCoinToss = ko.computed(function () {
+        // Show coin toss if teams are picked and no regular game coin toss yet
+        if (self.teamsPicked() && !self.coinTossValue()) {
+            return true;
+        }
+        // Show coin toss if in overtime and no overtime coin toss recorded yet
+        if (self.isOvertimeGame && self.isOvertimeGame() && self.homeTeamOTPossessions() === 0 && self.awayTeamOTPossessions() === 0) {
+            return true;
+        }
+        return false;
+    });
     self.SelectTeam = function (teamSelected) {
         let teamIdSelected = teamSelected && parseInt(teamSelected.teamId, 10);
 
@@ -116,6 +127,16 @@
         self.lastTimeoutTeam(0);
         self.consecutiveDelayOfGamePenalties(0);
         self.completedGameAddedToHistory(false);
+        //OVERTIME RESET
+        self.isOvertimeGame(false);
+        self.isPlayoffOvertimeGame(false);
+        self.homeTeamOTPossessions(0);
+        self.awayTeamOTPossessions(0);
+        self.defensiveScoredInOT(false);
+        self.suddenDeathActive(false);
+        self.otPlayoffPeriodPairCount(0);
+        self.otLastPossessionTeamId(0);
+        self.otFirstKickoffInProgress(true);
     };
     self.ResetGameForCoinToss = function () {
         self.ResetGameMetrics();

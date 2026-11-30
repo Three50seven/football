@@ -519,7 +519,8 @@ test('stat rows include every displayed stat and match teams by ID regardless of
         'totalPenaltyYards', 'penaltySideLabel', 'totalTimePossessionDisplay',
         'totalTurnovers', 'totalFumblesLost', 'totalInterceptionsThrown', 'totalSacks',
         'totalTackles', 'totalFirstDowns', 'totalThirdDownConversions',
-        'totalFourthDownConversions', 'totalFieldGoalAttempts', 'totalFieldGoalsMade'
+        'totalFourthDownConversions', 'totalFieldGoalAttempts', 'totalFieldGoalsMade',
+        'totalExtraPointAttempts', 'totalExtraPointsMade'
     ];
     properties.forEach((property, index) => {
         if (property === 'penaltySideLabel') {
@@ -561,7 +562,7 @@ test('real Knockout bindings always receive both teams during initialization and
     const notifications = [];
     game.gamePlayStats.subscribe(stats => notifications.push(stats.length));
     game.InitializeGameStats();
-    assert.equal(rows().length, 17);
+    assert.equal(rows().length, 19);
     const result = new game.MODULES.Constructors.PlayResult(8, 'Run', false, game.GAME_PLAY_TYPES.RUN);
     game.playMaker.recordGameStats(game.homeTeamInfo(), result);
     assert.equal(rows().find(row => row.label === 'Total Yards').home, 8);
