@@ -1539,6 +1539,27 @@ var playMaker = {
         //update the box score
         self.UpdateBoxScore();
 
+        //OVERTIME: Flag if defense scores (safety or return TD) in OT - game ends immediately
+        if (self.isOvertimeGame && self.isOvertimeGame() && (type === SCORE_TYPES.SAFETY || (type === SCORE_TYPES.TOUCHDOWN && self.pointAttemptTeamId !== 0))) {
+            //This covers: safety by defense, and return touchdowns (pick-6 or fumble return TD)
+            //A return TD is marked with pointAttemptTeamId set to the defensive team
+            if (self.currentTeamWithBall() !== scoringTeamId) {
+                //Defense scored (not the offensive team)
+                if (self.defensiveScoredInOT && typeof self.defensiveScoredInOT === 'function') {
+                    self.defensiveScoredInOT(true);
+                }
+                self.gameOver(true);
+                sim.addCompletedGameToHistory();
+                self.StopCounter();
+                self.StopPlayClock();
+                self.ShowGameAlert('Final Score: ' + self.homeTeamInfo().teamName() + ' ' + self.homeTeamScore() +
+                    ' - ' + self.awayTeamInfo().teamName() + ' ' + self.awayTeamScore(), {
+                    title: 'Game Over - Overtime',
+                    tone: 'final'
+                });
+            }
+        }
+
         if (scoringTeam) {
             setTimeout(function () {
                 playMaker.displayPlayToast(score, type, null, scoringTeam);
