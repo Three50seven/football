@@ -32,6 +32,7 @@
         return true; //return true so radio button is checked
     };
     self.coinTossValue = ko.observable(0);
+    self.coinTossAnimating = ko.observable(false); //flag to prevent clicking while animating
     self.coinTossTimerId = 0;
     self.coinTossWinner = ko.observable(0); //stores team id of coin toss winner
     self.coinTossLoser = ko.observable(0); //stores team id of coin toss loser
@@ -48,16 +49,23 @@
         else
             return self.awayTeamInfo();
     });
+
     self.TossCoin = function () {
+        //prevent clicking while animation is playing
+        if (self.coinTossAnimating()) {
+            return;
+        }
+
+        self.coinTossAnimating(true);
+        
+        // Disable radio buttons during animation
+        $('input[name=selectCoinSide]').prop('disabled', true);
+        
         let coinValue = UTILITIES.getRandomInt(1, 2); //pick 1 or 2 randomly, 1=heads, 2=tails
         let coinSideSelected = parseInt($('input[name=selectCoinSide]:checked').val(), 10);
 
-        //disable the coin from being clicked again while the animation is playing
-        $("#coin").unbind().click(function () {
-        });
-
-        //play coin animation
-        $('#coin').removeClass();
+        //play coin animation - only remove animation classes, preserve team colors
+        $('#coin').removeClass('heads').removeClass('tails');
         setTimeout(function () {
             if (coinValue === 1) {
                 $('#coin').addClass('heads');
@@ -70,6 +78,9 @@
         clearTimeout(self.coinTossTimerId);
         self.coinTossTimerId = setTimeout(function () {
             self.coinTossValue(coinValue);
+            self.coinTossAnimating(false);
+            // Enable radio buttons after animation completes (for next coin toss if needed)
+            $('input[name=selectCoinSide]').prop('disabled', false);
         }, 4000); //show the result after the coin animation has completed
 
         //visiting team always gets to choose coin toss option (heads or tails)
@@ -140,5 +151,23 @@
             self.remainingTimeDisplay()));
 
         playMaker.display(resultText, winningTeam);
+    };
+
+    self.ResetCoinTossForOvertime = function () {
+        self.coinTossValue(0);
+        self.coinTossAnimating(false);
+        self.coinTossWinner(0);
+        self.coinTossLoser(0);
+        self.coinTossWinningOption('receive');
+        self.needCoinToss(true);
+        clearTimeout(self.coinTossTimerId);
+        self.ClearCoinColors();
+        //reset coin to neutral state
+        $('#coin').removeClass('heads').removeClass('tails');
+        //reset radio buttons to default
+        $('input[name=selectCoinSide][value="1"]').prop('checked', true);
+        $('input[name=selectCoinTossWinner][value="receive"]').prop('checked', true);
+        //apply team colors to coin based on current selection
+        self.ChooseCoinSide();
     };
 })(jQuery);

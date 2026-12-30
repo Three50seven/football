@@ -645,6 +645,8 @@ var playMaker = {
         let kickingTeam = self.homeTeamID();
         let teamWithBallBeforeKick = self.currentTeamWithBall();
         let isBeginningOfHalfKickoff = self.isBeginningOfHalf && (kickoffType === KICKOFF_TYPES.KICKOFF || kickoffType === KICKOFF_TYPES.ONSIDE);
+        let isFieldGoalGood = false;
+        let isExtraPointGood = false;
         if (kickoffType === KICKOFF_TYPES.EXTRAPOINT && self.pointAttemptTeamId) {
             teamWithBallBeforeKick = self.pointAttemptTeamId;
             self.currentTeamWithBall(teamWithBallBeforeKick);
@@ -733,6 +735,10 @@ var playMaker = {
             if (!isBlocked && isGoodKick) {
                 _kickoffResultText += ' GOOD';
                 playMaker.addScore(kickoffType);
+                if (kickoffType === KICKOFF_TYPES.FIELDGOAL)
+                    isFieldGoalGood = true;
+                else if (kickoffType === KICKOFF_TYPES.EXTRAPOINT)
+                    isExtraPointGood = true;
             }
             else if (isBlocked) {
                 _kickoffResultText += ' Blocked';
@@ -818,10 +824,8 @@ var playMaker = {
         let kickResultStopsClock = isTouchback || isPenalty || isOnsideRecoveredByKickingTeam || isMuffedPunt;
         let kickResultNoPlayTime = isTouchback || isPenalty;
         let isFieldGoalAttempt = kickoffType === KICKOFF_TYPES.FIELDGOAL;
-        let isFieldGoalMade = isFieldGoalAttempt;
         let isExtraPointAttempt = kickoffType === KICKOFF_TYPES.EXTRAPOINT;
-        let isExtraPointMade = isExtraPointAttempt;
-        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalMade, false, isExtraPointAttempt, isExtraPointMade);
+        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalGood, false, isExtraPointAttempt, isExtraPointGood);
 
         //record/show play results       
         self.currentTeamWithBall(kickingTeam); //set current team with ball to kickoff team briefly to record the correct team name in the history

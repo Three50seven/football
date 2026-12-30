@@ -24,7 +24,7 @@
             return true;
         }
         // Show coin toss if in overtime and no overtime coin toss recorded yet
-        if (self.isOvertimeGame && self.isOvertimeGame() && self.homeTeamOTPossessions() === 0 && self.awayTeamOTPossessions() === 0) {
+        if (self.isOvertimeGame && self.isOvertimeGame() && self.coinTossValue() === 0 && self.homeTeamOTPossessions() === 0 && self.awayTeamOTPossessions() === 0) {
             return true;
         }
         return false;
@@ -66,6 +66,12 @@
         return false;
     };
     self.StartGame = function () {
+        //Mark OT coin toss as selected if in overtime
+        if (typeof self.isOvertimeGame === 'function' && self.isOvertimeGame() && 
+            typeof self.otCoinTossSelected === 'function') {
+            self.otCoinTossSelected(true);
+        }
+        
         self.periodKickoffReceivingTeam = self.teamReceivingInitialKickoff();
         self.currentTeamWithBall(self.teamReceivingInitialKickoff());
         self.pointAttemptAfterTouchDown(false);
@@ -73,7 +79,12 @@
         self.isKickoff(true);
         self.SetupKickoff();
         self.gameStarted(true);
-        self.InitializeBoxScore();
+        
+        // Only initialize box score for new games, not for overtime
+        if (!self.isOvertimeGame || !self.isOvertimeGame()) {
+            self.InitializeBoxScore();
+        }
+        
         self.InitializeGameStats();
         self.RecordCoinTossHistory();
         self.StartPlayClock(MODULES.Constants.PLAY_CLOCK_NORMAL); //offense has 40 seconds to snap the first play

@@ -41,8 +41,8 @@
             </div>
             <!--END of div header-->
             <div id="body">
-                <div id="pickTeam" data-bind="visible: !gameStarted()" style="text-align: center;">
-                    <div data-bind="visible: !coinTossValue() > 0">
+                <div id="pickTeam" data-bind="visible: !gameStarted() || (isOvertimeGame() && coinTossValue() == 0) || (isOvertimeGame() && coinTossValue() > 0 && coinTossWinner() > 0 && !otCoinTossSelected())" style="text-align: center;">
+                    <div data-bind="visible: coinTossValue() === 0">
                         <div class="teams-picked">
                             Teams Picked:
                             <br />
@@ -54,7 +54,7 @@
                         </div>
                         
                         <!-- wrapper stays put while the container scrolls, so the edge fades can be pinned to it -->
-                        <div class="team-select-scroller">
+                        <div class="team-select-scroller" data-bind="visible: !isOvertimeGame() || coinTossValue() > 0">
                             <div class="team-scroll-arrow team-scroll-arrow-left" role="button" tabindex="0" aria-label="Scroll teams left" aria-controls="teamSelectList" title="Scroll teams left"></div>
                             <div id="teamSelectList" class="team-select-container" data-bind="foreach: MODULES.GameVariables.Teams">
                                 <div class="team-name-select" role="button" tabindex="0" data-bind="click: SelectTeam, event: { keydown: SelectTeamOnKeyDown }, class: teamBgColor(), css: { 'team-selected-home': homeTeamID() === teamId, 'team-selected-away': awayTeamID() === teamId }, attr: { 'aria-label': 'Select ' + teamCityAndName() }">
@@ -69,20 +69,22 @@
                         
                     </div>
                     <div data-bind="visible: teamsPicked()">
-                        <div data-bind="visible: !coinTossValue() > 0">
+                        <div data-bind="visible: coinTossValue() === 0 && !isOvertimeGame()">
                             <button class="btn-default" style="margin-top:5px" id="resetTeams" data-bind="click: ResetTeams">Reset Teams</button>
                             <button class="btn-default" style="margin-top:5px" data-bind="click: SimGame">Sim Game</button>
                             <br />
-                            <div data-bind="visible: !gameSimulated()">
+                        </div>
+                        <div data-bind="visible: coinTossValue() === 0">
+                            <div id="coin-toss-controls" data-bind="visible: !gameSimulated() || isOvertimeGame()" style="position: relative; z-index: 1000;">
                                 <br /> 
                                 <span data-bind="text: awayTeamID() ? awayTeamInfo().teamCityAndName() : 'Visiting team'"></span>, choose heads or tails:
                                 <br />
                                 <br />
                                 <label>
-                                    <input type="radio" name="selectCoinSide" value="1" checked="checked" data-bind="click: ChooseCoinSide" />Heads
+                                    <input type="radio" name="selectCoinSide" value="1" checked="checked" data-bind="click: ChooseCoinSide, disable: coinTossAnimating() || (coinTossValue() > 0 && isOvertimeGame())" />Heads
                                 </label>
                                 <label>
-                                    <input type="radio" name="selectCoinSide" value="2" data-bind="click: ChooseCoinSide" />Tails
+                                    <input type="radio" name="selectCoinSide" value="2" data-bind="click: ChooseCoinSide, disable: coinTossAnimating() || (coinTossValue() > 0 && isOvertimeGame())" />Tails
                                 </label>
                                 <br />
                                 <br />
@@ -179,7 +181,7 @@
                                 <button class="btn-default" data-bind="click: ResetGameForCoinToss">Start New Game</button>
                             </div>
                         </div>
-                        <div data-bind="visible: coinTossValue() > 0 && coinTossWinner() > 0"> <span class="coin-toss-result" data-bind="text: coinTossResultText"></span>
+                        <div data-bind="visible: coinTossValue() > 0 && coinTossWinner() > 0 && (!isOvertimeGame() || !otCoinTossSelected())"> <span class="coin-toss-result" data-bind="text: coinTossResultText"></span>
                             <br/>
                             The <span data-bind="text: coinTossWinnerInfo() ? coinTossWinnerInfo().teamCityAndName() : '[Error - coin toss winner not determined.]'"></span> 
                             won the coin toss.
@@ -202,12 +204,13 @@
                             are receiving the initial kickoff.
                             <br />
                             <br />
-                            <button class="btn-default" style="margin-top:5px" id="startGame" data-bind="click: StartGame, visible: teamReceivingInitialKickoff() > 0">Start Game</button>
+                            <button class="btn-default" style="margin-top:5px" id="startGame" data-bind="click: StartGame, visible: teamReceivingInitialKickoff() > 0 && !isOvertimeGame()">Start Game</button>
+                            <button class="btn-default" style="margin-top:5px" id="startOvertime" data-bind="click: StartGame, visible: teamReceivingInitialKickoff() > 0 && isOvertimeGame()">Start Overtime</button>
                         </div>
                     </div>
                 </div>
 
-                <div id="game-main-container" data-bind="visible: gameStarted()">
+                <div id="game-main-container" data-bind="visible: gameStarted() && (!isOvertimeGame() || otCoinTossSelected())">
                     <div id="game-sticky-info">
                         <div id="mainFieldDisplay">
                             <div id="field-container" style="display: none;">
@@ -538,7 +541,11 @@
                             </div>
                         </section>
                     </div>
-                </div>        
+                </div>
+
+                <!-- Overtime Coin Toss Overlay: Brings focus to coin-toss-controls and hides other UI -->
+                <div data-bind="visible: isOvertimeGame() && coinTossValue() == 0" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 999; pointer-events: none;"></div>
+        
 <!--Alert modal: a calmer, in-page replacement for the native alert(). The tone is set by
                     ShowGameAlert(options.tone) and drives the dialog accent via gameAlertToneClass. OK, a click on
                     the backdrop, Enter and Escape all dismiss it. Deliberately a direct child of #body rather than a
