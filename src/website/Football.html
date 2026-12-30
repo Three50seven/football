@@ -23,7 +23,9 @@
                 <div class="header-actions">
                     <button class="btn-default btn-default-small" data-bind="click: SimQuarter, visible: gameStarted() && !gameOver()">Sim Quarter</button>
                     <button class="btn-default btn-default-small" data-bind="click: SimGame, visible: gameStarted() && !gameOver()">Sim Remaining Game</button>
-                    <button class="btn-default btn-default-small" data-bind="click: ResetGameForCoinToss, visible: gameOver">Start New Game</button>
+                    <button class="btn-default btn-default-small" data-bind="click: ResetGameForCoinToss, visible: gameOver() && !isPlayoffGame()">Start New Game</button>
+                    <button class="btn-default btn-default-small" data-bind="click: OpenPlayoffs, visible: !gameStarted() && !showPlayoffs() && !isPlayoffGame()">Playoffs</button>
+                    <button class="btn-default btn-default-small" data-bind="click: OpenPlayoffs, visible: isPlayoffGame() && (!gameStarted() || gameOver())">Back to Bracket</button>
                 </div>
                 <div class="team-images-container">
                     <div class="team-images" data-bind="visible: awayTeamID() > 0">
@@ -41,8 +43,81 @@
             </div>
             <!--END of div header-->
             <div id="body">
-                <div id="pickTeam" data-bind="visible: !gameStarted() || (isOvertimeGame() && coinTossValue() == 0) || (isOvertimeGame() && coinTossValue() > 0 && coinTossWinner() > 0 && !otCoinTossSelected())" style="text-align: center;">
+                <div id="playoffs" data-bind="visible: showPlayoffs">
+                    <!-- ko with: playoffView -->
+                    <div class="playoff-actions">
+                        <h2>Playoff Bracket</h2>
+                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames">Sim Round</button>
+                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames">Sim All</button>
+                        <button class="btn-default" data-bind="click: NewPlayoffSeason">New Season</button>
+                        <button class="btn-default" data-bind="click: ClosePlayoffs">Exit Playoffs</button>
+                    </div>
+                    <!-- ko with: champion -->
+                    <div class="playoff-champion" role="status">
+                        <img alt="" data-bind="attr: { src: image }" />
+                        <span data-bind="text: name"></span> are the Super Bowl champions!
+                    </div>
+                    <!-- /ko -->
+                    <section class="playoff-super-bowl" data-bind="visible: superBowl.length > 0">
+                        <h3>Super Bowl</h3>
+                        <div data-bind="template: { name: 'playoffGameTemplate', foreach: superBowl }"></div>
+                    </section>
+                    <!-- ko foreach: conferences -->
+                    <section class="playoff-conference">
+                        <h3 data-bind="text: name"></h3>
+                        <div class="playoff-rounds">
+                            <!-- ko foreach: rounds -->
+                            <div class="playoff-round">
+                                <h4 data-bind="text: title"></h4>
+                                <div data-bind="template: { name: 'playoffGameTemplate', foreach: games }"></div>
+                                <p class="playoff-waiting" data-bind="visible: games.length === 0">Awaiting results</p>
+                            </div>
+                            <!-- /ko -->
+                        </div>
+                        <details class="playoff-standings">
+                            <summary><span data-bind="text: name"></span> season standings and seeds</summary>
+                            <div class="playoff-standings-scroller">
+                                <table class="football-stats">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Seed</th>
+                                            <th scope="col">Team</th>
+                                            <th scope="col">Division</th>
+                                            <th scope="col">W-L-T</th>
+                                            <th scope="col" title="Points for">PF</th>
+                                            <th scope="col" title="Points against">PA</th>
+                                            <th scope="col" title="Division record">Div</th>
+                                            <th scope="col" title="Intra-conference record">Conf</th>
+                                            <th scope="col" title="Inter-conference record">Inter</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-bind="foreach: standings">
+                                        <tr>
+                                            <td data-bind="text: seed"></td>
+                                            <td class="playoff-standings-team">
+                                                <img class="team-tiny-img" alt="" data-bind="attr: { src: image }" />
+                                                <span data-bind="text: name"></span>
+                                            </td>
+                                            <td data-bind="text: division"></td>
+                                            <td data-bind="text: record"></td>
+                                            <td data-bind="text: pointsFor"></td>
+                                            <td data-bind="text: pointsAgainst"></td>
+                                            <td data-bind="text: divisionRecord"></td>
+                                            <td data-bind="text: conferenceRecord"></td>
+                                            <td data-bind="text: interConferenceRecord"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </section>
+                    <!-- /ko -->
+                    <!-- /ko -->
+                </div>
+
+                <div id="pickTeam" data-bind="visible: !showPlayoffs() && (!gameStarted() || (isOvertimeGame() && coinTossValue() == 0) || (isOvertimeGame() && coinTossValue() > 0 && coinTossWinner() > 0 && !otCoinTossSelected()))" style="text-align: center;">
                     <div data-bind="visible: coinTossValue() === 0">
+                        <h3 data-bind="text: activePlayoffTitle, visible: isPlayoffGame"></h3>
                         <div class="teams-picked">
                             Teams Picked:
                             <br />
@@ -54,7 +129,7 @@
                         </div>
                         
                         <!-- wrapper stays put while the container scrolls, so the edge fades can be pinned to it -->
-                        <div class="team-select-scroller" data-bind="visible: !isOvertimeGame() || coinTossValue() > 0">
+                        <div class="team-select-scroller" data-bind="visible: !isPlayoffGame() && (!isOvertimeGame() || coinTossValue() > 0)">
                             <div class="team-scroll-arrow team-scroll-arrow-left" role="button" tabindex="0" aria-label="Scroll teams left" aria-controls="teamSelectList" title="Scroll teams left"></div>
                             <div id="teamSelectList" class="team-select-container" data-bind="foreach: MODULES.GameVariables.Teams">
                                 <div class="team-name-select" role="button" tabindex="0" data-bind="click: SelectTeam, event: { keydown: SelectTeamOnKeyDown }, class: teamBgColor(), css: { 'team-selected-home': homeTeamID() === teamId, 'team-selected-away': awayTeamID() === teamId }, attr: { 'aria-label': 'Select ' + teamCityAndName() }">
@@ -70,7 +145,7 @@
                     </div>
                     <div data-bind="visible: teamsPicked()">
                         <div data-bind="visible: coinTossValue() === 0 && !isOvertimeGame()">
-                            <button class="btn-default" style="margin-top:5px" id="resetTeams" data-bind="click: ResetTeams">Reset Teams</button>
+                            <button class="btn-default" style="margin-top:5px" id="resetTeams" data-bind="click: ResetTeams, visible: !isPlayoffGame()">Reset Teams</button>
                             <button class="btn-default" style="margin-top:5px" data-bind="click: SimGame">Sim Game</button>
                             <br />
                         </div>
@@ -565,6 +640,25 @@
                 a training/testing web application with no intention to sell this product.
             </div>
         </div>        
+        <script type="text/html" id="playoffGameTemplate">
+            <div class="playoff-game">
+                <!-- ko foreach: sides -->
+                <div class="playoff-side" data-bind="css: { 'playoff-winner': isWinner }">
+                    <span class="playoff-seed" data-bind="text: seed"></span>
+                    <img alt="" data-bind="attr: { src: image }" />
+                    <span class="playoff-team">
+                        <span data-bind="text: name"></span>
+                        <small data-bind="text: record"></small>
+                    </span>
+                    <strong data-bind="text: score"></strong>
+                </div>
+                <!-- /ko -->
+                <div class="playoff-game-actions" data-bind="visible: !decided">
+                    <button class="btn-default btn-default-small" data-bind="click: PlayPlayoffGame">Play</button>
+                    <button class="btn-default btn-default-small" data-bind="click: SimPlayoffGame">Sim</button>
+                </div>
+            </div>
+        </script>
         <script type="text/html" id="playHistoryTemplate">
             <p class="play-history-empty" data-bind="visible: teamPlayHistory().length === 0">No plays yet. The latest plays will appear here.</p>
             <ol class="play-history-list" aria-label="Plays, newest first" data-bind="foreach: teamPlayHistory">

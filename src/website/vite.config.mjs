@@ -4,15 +4,7 @@ import { defineConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
 export function unbundledDevPlugin() {
-  let bundles = [];
   let outputDirs = { js: "content/js", css: "content/css" };
-
-  try {
-    const bundlesContent = fs.readFileSync(new URL("./bundles.json", import.meta.url), "utf8");
-    bundles = JSON.parse(bundlesContent);
-  } catch (err) {
-    console.warn("Could not load bundles.json:", err.message);
-  }
 
   try {
     const appsettingsContent = fs.readFileSync(new URL("./appsettings.json", import.meta.url), "utf8");
@@ -38,13 +30,13 @@ export function unbundledDevPlugin() {
     return "js";
   }
 
-  function getRawFiles(bundle) {
+  function getRawFiles(bundle, bundles) {
     let files = [];
     if (bundle && bundle.files && bundle.files.length) {
       for (const f of bundle.files) {
         const subBundle = bundles.find(b => (b.name || "").toLowerCase() === f.toLowerCase());
         if (subBundle) {
-          files = files.concat(getRawFiles(subBundle));
+          files = files.concat(getRawFiles(subBundle, bundles));
         } else {
           files.push(f.replace(/\\/g, "/"));
         }
@@ -93,6 +85,7 @@ export function unbundledDevPlugin() {
       });
     },
     transformIndexHtml(html) {
+      const bundles = JSON.parse(fs.readFileSync(new URL("./bundles.json", import.meta.url), "utf8"));
       let result = html;
       for (const b of bundles) {
         const ext = getExtension(b);
@@ -100,7 +93,7 @@ export function unbundledDevPlugin() {
         const sub = b.subpath || "";
         const outDir = b.outputdirectory || outputDirs[ext] || "";
         const relOut = [outDir, sub, outName].filter(Boolean).join("/").replace(/\/+/g, "/");
-        const rawFiles = getRawFiles(b).map(f => `/wwwroot/${f.replace(/^\/+/, "")}`);
+        const rawFiles = getRawFiles(b, bundles).map(f => `/wwwroot/${f.replace(/^\/+/, "")}`);
 
         const escapedRelOut = relOut.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

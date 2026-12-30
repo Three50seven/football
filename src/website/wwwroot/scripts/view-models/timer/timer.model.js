@@ -282,7 +282,7 @@
                 self.teamReceivingInitialKickoff(overtimeReceiver);
                 
                 if (self.InitializeOvertime && typeof self.InitializeOvertime === 'function') {
-                    self.InitializeOvertime(false); //regular season OT
+                    self.InitializeOvertime(!!(self.isPlayoffGame && self.isPlayoffGame()));
                 }
                 
                 self.ShowGameAlert('End of regulation - the score is tied, heading to overtime!\n\nUse the coin toss controls below to decide who receives the kickoff.', {

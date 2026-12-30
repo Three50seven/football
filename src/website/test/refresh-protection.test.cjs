@@ -25,6 +25,7 @@ function createPage() {
         awayTeamID: observable(0),
         gameStarted: observable(false),
         simHistory: observable([]),
+        playoffView: observable(null),
         ko: { applyBindings() {} },
         UTILITIES: { initHorizontalScroller() {} },
         $: (ready) => ready(),
@@ -57,6 +58,14 @@ test('warns before leaving once a team is selected and stops after data is reset
     page.context.homeTeamID(0);
     assert.ok(page.listener());
     page.context.awayTeamID(0);
+    assert.equal(page.listener(), undefined);
+});
+
+test('warns while a playoff season is in memory', () => {
+    const page = createPage();
+    page.context.playoffView({});
+    assert.ok(page.listener());
+    page.context.playoffView(null);
     assert.equal(page.listener(), undefined);
 });
 

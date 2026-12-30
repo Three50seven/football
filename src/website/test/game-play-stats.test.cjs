@@ -552,6 +552,8 @@ test('stat rows update after a play and clear with a new game', () => {
     assert.equal(game.gameStatRows().length, 0);
     game.InitializeGameStats();
     assert.equal(game.gameStatRows().find(row => row.label === 'Total Yards').home, 0);
+    game.homeTeamID(0); //leaving a playoff game clears the teams first
+    assert.equal(game.gameStatRows().length, 0);
 });
 
 test('real Knockout bindings always receive both teams during initialization and updates', () => {

@@ -103,6 +103,7 @@
         self.wasPlayClockRunningBeforePause = false;
         self.gameOver(false);
         self.currentQuarter(1);
+        self.initialTime(MODULES.Constants.MAX_TIME_OF_QUARTER); //overtime changes the period length
         self.elapsedTime(0);
         self.elapsedTimeAtLastPlay = 0;
         self.playClockRemaining(MODULES.Constants.PLAY_CLOCK_NORMAL);
@@ -153,6 +154,8 @@
         self.ResetGameMetrics();
         self.gameSimulated(false);
         clearTimeout(self.coinTossTimerId);
+        self.coinTossAnimating(false); //a reset can interrupt a toss still in the air
+        $('input[name=selectCoinSide]').prop('disabled', false);
         self.coinTossValue(0);
         self.coinTossWinner(0);
         self.coinTossLoser(0);

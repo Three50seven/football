@@ -10,6 +10,9 @@
 
         let home = stats.find(team => team.teamId === self.homeTeamID());
         let away = stats.find(team => team.teamId === self.awayTeamID());
+        if (!home || !away) //teams are cleared before the stats when a game is reset
+            return [];
+
         let definitions = [
             ['Total Plays', 'totalPlayCount'],
             ['Rushing Yards', 'totalYardsRushing'],

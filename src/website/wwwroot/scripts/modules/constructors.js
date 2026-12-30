@@ -99,12 +99,14 @@ MODULES.Constructors = (function () {
             this.gameClock = gameClock;
             this.fullTeamName = UTILITIES.getFullTeamName(this.teamName, this.teamId);
         },
-        TeamArrayRecord: function (teamId, teamColor, teamCity, teamMascot, teamAbbreviation) {
+        TeamArrayRecord: function (teamId, teamColor, teamCity, teamMascot, teamAbbreviation, teamConference, teamDivision) {
             this.teamId = teamId;
             this.teamColor = teamColor;
             this.teamCity = teamCity;
             this.teamMascot = teamMascot;
             this.teamAbbreviation = teamAbbreviation;
+            this.conference = teamConference;
+            this.division = teamDivision;            
             this.teamCityAndName = function () {
                 if (!this.teamCity || !this.teamMascot)
                     return '';

@@ -200,11 +200,18 @@ var sim = {
         self.EndQuarter();
     },
     simGame: function () {
-        let gameScore = sim.simScore();
+        let playoffGame = self.activePlayoffGame ? self.activePlayoffGame() : null;
+        let gameScore = sim.simScore(playoffGame && playoffGame.neutralSite ? 0 : undefined);
         let simmingActiveGame = self.gameStarted();
 
         if (simmingActiveGame) {
             gameScore = sim.completeCurrentGame(gameScore);
+        }
+
+        if (playoffGame) {
+            sim.breakTie(gameScore);
+            self.CompletePlayoffGame(gameScore.homeTeam.total, gameScore.awayTeam.total);
+            return;
         }
 
         self.homeTeamScore(gameScore.homeTeam.total);
@@ -228,7 +235,14 @@ var sim = {
         let homeCompletedScores = [homeBoxScore.firstQuarterScore, homeBoxScore.secondQuarterScore, homeBoxScore.thirdQuarterScore, homeBoxScore.fourthQuarterScore];
         let awayCompletedScores = [awayBoxScore.firstQuarterScore, awayBoxScore.secondQuarterScore, awayBoxScore.thirdQuarterScore, awayBoxScore.fourthQuarterScore];
 
-        for (let index = 0; index < 4; index++) {
+        //already in overtime: regulation and any overtime points stand, only a winner is still needed
+        if (self.currentQuarter() > 4) {
+            simulatedScore.homeTeam = { quarters: homeCompletedScores, overtime: homeBoxScore.overtimeScore || 0 };
+            simulatedScore.awayTeam = { quarters: awayCompletedScores, overtime: awayBoxScore.overtimeScore || 0 };
+            currentQuarterIndex = 4;
+        }
+
+        for (let index = 0; index < 4 && currentQuarterIndex < 4; index++) {
             if (index < currentQuarterIndex) {
                 simulatedScore.homeTeam.quarters[index] = homeCompletedScores[index];
                 simulatedScore.awayTeam.quarters[index] = awayCompletedScores[index];
@@ -241,7 +255,23 @@ var sim = {
 
         simulatedScore.homeTeam.total = simulatedScore.homeTeam.quarters.reduce(function (total, score) { return total + score; }, 0) + (simulatedScore.homeTeam.overtime || 0);
         simulatedScore.awayTeam.total = simulatedScore.awayTeam.quarters.reduce(function (total, score) { return total + score; }, 0) + (simulatedScore.awayTeam.overtime || 0);
+
+        //a regular season overtime can still finish tied
+        if (self.currentQuarter() > 4 && Math.random() < 0.9)
+            sim.breakTie(simulatedScore);
+
         return simulatedScore;
+    },
+    //settles a tied score with an overtime field goal
+    breakTie: function (gameScore) {
+        if (gameScore.homeTeam.total === gameScore.awayTeam.total) {
+            let winner = Math.random() < 0.5 ? gameScore.homeTeam : gameScore.awayTeam;
+            let loser = winner === gameScore.homeTeam ? gameScore.awayTeam : gameScore.homeTeam;
+            winner.overtime = (winner.overtime || 0) + 3;
+            winner.total += 3;
+            loser.overtime = loser.overtime || 0;
+        }
+        return gameScore;
     },
     addCompletedGameToHistory: function () {
         if (self.completedGameAddedToHistory() || self.gameBoxScore().length === 0)
@@ -255,12 +285,14 @@ var sim = {
 
         self.simHistory.unshift({ simNumber: self.simHistory().length + 1, boxScore: boxScore });
         self.completedGameAddedToHistory(true);
+
+        if (self.RecordPlayoffResult)
+            self.RecordPlayoffResult(self.homeTeamScore(), self.awayTeamScore());
     },
-    simScore: function () {
+    simScore: function (homeTeamAdvantage = 0.05) { // Default home team advantage is 5%, 0 for a neutral site
         // Helper function to generate a random number based on a normal distribution and average score (per 2024 season)
         //let averageScore = 22.9; //average in 2024 for both teams is 22.9 points, so setting normal max to around this number
         //let maxHistoricalPoints = 75; //max historical (as of 2025 season is 72 by one team) - adding a field goal for record breaker
-        let homeTeamAdvantage = 0.05// Default home team advantage is 5%
         function randomNormalDistribution(mean, stdDev) {
             let u1 = Math.random();
             let u2 = Math.random();

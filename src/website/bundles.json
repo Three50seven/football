@@ -108,6 +108,14 @@
     ]
   },
   {
+    "name": "playoffs-bundle",
+    "subpath": "viewmodels",
+    "files": [
+      "scripts/view-models/playoffs/playoffs.js",
+      "scripts/view-models/playoffs/playoffs.model.js"
+    ]
+  },
+  {
     "name": "main-game-bundle",
     "subpath": "viewmodels",
     "files": [
@@ -123,6 +131,7 @@
       "play-maker-bundle",
       "storage-bundle",
       "sim-bundle",
+      "playoffs-bundle",
       "scripts/view-models/football.js"
     ]
   }

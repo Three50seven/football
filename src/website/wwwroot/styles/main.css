@@ -2871,3 +2871,113 @@ input[type="submit"].btn-default:hover {
         width: min(100%, 700px, max(300px, calc((42vh - 116px) * 2.135)));
     }
 }
+
+/* Playoff bracket */
+#playoffs {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-bottom: 30px; /* clears the fixed footer */
+    text-align: center;
+}
+
+.playoff-actions .btn-default {
+    margin: 0 4px 8px;
+}
+
+.playoff-champion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 10px 0;
+    padding: 16px;
+    border: 2px solid var(--broadcast-accent);
+    border-radius: 8px;
+    color: var(--broadcast-accent);
+    font-size: 1.3rem;
+    font-weight: bold;
+}
+
+.playoff-champion img {
+    width: 56px;
+    height: 56px;
+}
+
+.playoff-rounds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.playoff-round {
+    display: flex;
+    flex-direction: column;
+}
+
+.playoff-game {
+    max-width: 360px;
+    margin: 0 auto 10px;
+    padding: 8px;
+    border: 1px solid var(--broadcast-line);
+    border-radius: 8px;
+    background: var(--broadcast-panel);
+    text-align: left;
+}
+
+.playoff-side {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px;
+    border-radius: 4px;
+}
+
+.playoff-side img {
+    width: 28px;
+    height: 28px;
+}
+
+.playoff-winner {
+    background: var(--broadcast-panel-raised);
+    color: var(--broadcast-accent);
+}
+
+.playoff-seed {
+    min-width: 14px;
+    color: var(--broadcast-muted);
+}
+
+.playoff-team {
+    flex: 1;
+}
+
+.playoff-team small {
+    display: block;
+    color: var(--broadcast-muted);
+}
+
+.playoff-game-actions {
+    text-align: right;
+}
+
+.playoff-waiting {
+    color: var(--broadcast-muted);
+}
+
+.playoff-standings summary {
+    cursor: pointer;
+    padding: 8px;
+}
+
+.playoff-standings-scroller {
+    overflow-x: auto;
+}
+
+.playoff-standings table {
+    margin: 0 auto;
+    white-space: nowrap;
+}
+
+.playoff-standings-team {
+    text-align: left;
+}

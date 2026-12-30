@@ -19,7 +19,7 @@ $(function () {
     var warningAttached = false;
     function updateLeaveWarning() {
         var hasGameData = homeTeamID() > 0 || awayTeamID() > 0 ||
-            gameStarted() || simHistory().length > 0;
+            gameStarted() || simHistory().length > 0 || playoffView() !== null;
         if (hasGameData && !warningAttached) {
             window.addEventListener('beforeunload', confirmLeavingGame);
             warningAttached = true;
@@ -33,5 +33,6 @@ $(function () {
     awayTeamID.subscribe(updateLeaveWarning);
     gameStarted.subscribe(updateLeaveWarning);
     simHistory.subscribe(updateLeaveWarning);
+    playoffView.subscribe(updateLeaveWarning);
     updateLeaveWarning();
 }); //END DOCUMENT READY FUNCTION
