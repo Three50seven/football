@@ -75,12 +75,20 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
     assert.equal(context.playoffView().year, currentYear);
     assert.equal(context.playoffView().canEdit, true);
 
+    context.NewPlayoffSeason();
+    const nextYear = String(Number(currentYear) + 1);
+    assert.equal(context.selectedPlayoffYear(), nextYear);
+    assert.equal(context.playoffView().year, nextYear);
+    const seasonsWithNextYear = JSON.parse(storage[key]).seasons;
+    assert.ok(seasonsWithNextYear[currentYear]);
+    assert.ok(seasonsWithNextYear[nextYear]);
+
     const previousYear = String(Number(currentYear) - 1);
     const previousBracket = context.playoffs.createBracket(
         context.playoffs.generateSeason(context.MODULES.GameVariables.Teams));
     previousBracket.year = previousYear;
-    saved[previousYear] = previousBracket;
-    storage[key] = JSON.stringify({ version: 1, seasons: saved });
+    seasonsWithNextYear[previousYear] = previousBracket;
+    storage[key] = JSON.stringify({ version: 1, seasons: seasonsWithNextYear });
 
     context.LoadPlayoffYear(null, { target: { value: previousYear } });
     assert.equal(context.playoffView().year, previousYear);
@@ -89,9 +97,15 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
     assert.ok(context.playoffYears().includes(previousYear));
 
     const team = context.playoffView().conferences[0].standings[0];
+    const rawSeason = seasonsWithNextYear[previousYear].season;
+    const rawTeam = rawSeason.teams[rawSeason.conferences.AFC.standings[0]];
     assert.equal(team.pointDifferential, team.pointsFor - team.pointsAgainst);
-    assert.match(team.overallPercentages, /^\d+\.\d% \/ \d+\.\d% \/ \d+\.\d%$/);
-    assert.match(team.divisionPercentages, /^\d+\.\d% \/ \d+\.\d% \/ \d+\.\d%$/);
+    const formatPercentage = record => {
+        const games = record.wins + record.losses + record.ties;
+        return ((record.wins + record.ties / 2) / games).toFixed(3).replace(/^0/, '');
+    };
+    assert.equal(team.overallWinPercentage, formatPercentage(rawTeam.overall));
+    assert.equal(team.divisionWinPercentage, formatPercentage(rawTeam.divisionRecord));
 
     const historicalJSON = storage[key];
     context.SimAllPlayoffs();

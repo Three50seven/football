@@ -32,16 +32,8 @@
         return record.wins + '-' + record.losses + '-' + record.ties;
     }
 
-    function formatRecordPercentages(record) {
-        let played = record.wins + record.losses + record.ties;
-        if (!played)
-            return '0.0% / 0.0% / 0.0%';
-
-        return [
-            record.wins / played,
-            record.losses / played,
-            record.ties / played
-        ].map(value => (value * 100).toFixed(1) + '%').join(' / ');
+    function canEditYear(year) {
+        return Number(year) >= Number(CURRENT_YEAR);
     }
 
     function showHistoryError(message) {
@@ -212,12 +204,12 @@
                 image: team.teamImage(),
                 division: team.division,
                 record: formatRecord(record.overall),
-                overallPercentages: formatRecordPercentages(record.overall),
+                overallWinPercentage: playoffs.formatWinPercentage(record.overall),
                 pointsFor: record.pointsFor,
                 pointsAgainst: record.pointsAgainst,
                 pointDifferential: record.pointsFor - record.pointsAgainst,
                 divisionRecord: formatRecord(record.divisionRecord),
-                divisionPercentages: formatRecordPercentages(record.divisionRecord),
+                divisionWinPercentage: playoffs.formatWinPercentage(record.divisionRecord),
                 conferenceRecord: formatRecord(record.conferenceRecord),
                 interConferenceRecord: formatRecord(record.interConferenceRecord)
             };
@@ -250,7 +242,7 @@
         let availableYears = Object.keys(history).sort((a, b) => Number(b) - Number(a));
         let year = history[CURRENT_YEAR] ? CURRENT_YEAR : (availableYears[0] || CURRENT_YEAR);
         self.selectedPlayoffYear(year);
-        self.canEditSelectedPlayoffYear(year === CURRENT_YEAR);
+        self.canEditSelectedPlayoffYear(canEditYear(year));
         bracket = history[year] || null;
         clearGameScreen();
         if (bracket)
@@ -275,7 +267,7 @@
 
         updateAvailableYears(history);
         self.selectedPlayoffYear(year);
-        self.canEditSelectedPlayoffYear(year === CURRENT_YEAR);
+        self.canEditSelectedPlayoffYear(canEditYear(year));
         bracket = history[year] || null;
         if (!bracket && year === CURRENT_YEAR) {
             bracket = playoffs.createBracket(playoffs.generateSeason(MODULES.GameVariables.Teams));
@@ -300,11 +292,25 @@
             showHistoryError('Previous seasons are read-only.');
             return;
         }
-        bracket = playoffs.createBracket(playoffs.generateSeason(MODULES.GameVariables.Teams));
-        bracket.year = CURRENT_YEAR;
-        self.selectedPlayoffYear(CURRENT_YEAR);
+
+        let nextYear = String(Number(self.selectedPlayoffYear()) + 1);
+        let history = readHistory();
+        if (!history)
+            return;
+
+        let isNewYear = !history[nextYear];
+        bracket = history[nextYear] || playoffs.createBracket(playoffs.generateSeason(MODULES.GameVariables.Teams));
+        if (isNewYear) {
+            bracket.year = nextYear;
+            history[nextYear] = bracket;
+        }
+
+        updateAvailableYears(history);
+        self.selectedPlayoffYear(nextYear);
+        self.canEditSelectedPlayoffYear(true);
         refresh();
-        saveBracket();
+        if (isNewYear)
+            saveHistory(history);
     };
     self.LoadPlayoffYear = function (viewModel, event) {
         let year = event && event.target ? event.target.value : self.selectedPlayoffYear();

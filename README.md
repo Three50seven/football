@@ -19,6 +19,8 @@ Playoff seasons are saved as JSON in the browser's local storage. The season
 selector defaults to the current year and lists seasons saved in that browser;
 previous years can be viewed without changing their results. Each season's
 bracket, game results and standings remain available after reloading the page.
+Standings show overall and division winning percentages to three decimal places,
+counting ties as half a win. **New Season** creates or opens the following year.
 The gear icon opens admin settings for downloading or importing version 1 JSON
 backups and resetting saved playoff history. Reset requires confirmation and
 only removes playoff history from this browser.
