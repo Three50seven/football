@@ -69,3 +69,22 @@ test('unbundled dev transform replaces bundle tags with raw styles for index.htm
     assert.ok(!transformed.includes('/wwwroot/content/css/styles.min.css'), 'index styles.min.css replaced');
 });
 
+test('unbundled dev transform picks up bundle changes without recreating the plugin', async (t) => {
+    const { unbundledDevPlugin } = await import('../vite.config.mjs');
+    const readFileSync = fs.readFileSync;
+    let files = ['scripts/first.js'];
+    t.mock.method(fs, 'readFileSync', (file, ...args) => {
+        if (file instanceof URL && file.pathname.endsWith('/bundles.json'))
+            return JSON.stringify([{ name: 'test-bundle', files }]);
+        return readFileSync(file, ...args);
+    });
+
+    const plugin = unbundledDevPlugin();
+    const html = '<script src="/wwwroot/content/js/test-bundle.min.js"></script>';
+    assert.match(plugin.transformIndexHtml(html), /scripts\/first\.js/);
+    files = ['scripts/second.js'];
+    const updated = plugin.transformIndexHtml(html);
+    assert.match(updated, /scripts\/second\.js/);
+    assert.doesNotMatch(updated, /scripts\/first\.js/);
+});
+

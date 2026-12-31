@@ -180,5 +180,9 @@
             self.currentTeamWithBall(self.homeTeamID());
         else
             self.currentTeamWithBall(self.awayTeamID());
+
+        //OVERTIME: Track possession changes for sudden death eligibility
+        if (typeof self.TrackOTPossession === 'function')
+            self.TrackOTPossession();
     };
 })(jQuery);

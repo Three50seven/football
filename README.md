@@ -1,6 +1,33 @@
 # football
 JavaScript Football game
 
+## Team picker
+
+Drag the team strip with a mouse and release to coast, or swipe using native touch
+scrolling. Dragging does not select a team; clicking or keyboard activation does.
+The edge chevrons scroll in either direction and support Enter and Space.
+Reduced-motion preferences disable momentum and smooth arrow scrolling.
+
+## Playoffs
+
+The **Playoffs** button generates a random 17-game season, seeds seven teams per
+conference using the rules in [PLAYOFFS.md](.docs/PLAYOFFS.md), and shows the
+bracket through the Super Bowl. Each matchup can be played on the game screen or
+simulated; **Sim Round** and **Sim All** finish several at once. Playoff games use
+playoff overtime and cannot end tied, and the Super Bowl has no home advantage.
+The season is kept in memory only, so reloading the page discards it.
+
+Tiebreakers cover head-to-head, division and conference records, common games,
+strength of victory and schedule, net points and a coin toss. Touchdown-based
+tiebreakers are not modeled.
+
+## Accidental refresh
+
+Pull-to-refresh is disabled where the browser supports overscroll behavior, while
+normal scrolling remains available. Once a team is selected or game data exists,
+the browser may also warn before a reload or navigation discards it. Mobile
+browsers do not always show this warning, so it is not a substitute for saving.
+
 ## Penalty statistics
 
 Accepted penalties are charged to the team that committed the foul. Penalty yards

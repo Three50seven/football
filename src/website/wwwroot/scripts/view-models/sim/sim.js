@@ -38,15 +38,88 @@ var sim = {
         self.showKickoffControls(false);
         self.hasRolled(false);
 
-        let homePoints = sim.generateQuarterScore();
-        let awayPoints = sim.generateQuarterScore();
-        homePoints += Math.round(homePoints * 0.05);
-
-        if (self.currentQuarter() >= 5 && homePoints === awayPoints) {
-            if (UTILITIES.getRandomInt(1, 2) === 1)
-                homePoints += 3;
-            else
-                awayPoints += 3;
+        let isOT = self.currentQuarter() >= 5 && typeof self.isOvertimeGame === 'function' && self.isOvertimeGame();
+        let homePoints = 0;
+        let awayPoints = 0;
+        
+        if (isOT) {
+            // OT scoring logic depends on:
+            // 1. Whether this is the opening drive for the possessing team
+            // 2. Whether the opponent has had their opening drive
+            // 3. Regular season vs playoff
+            
+            let possessionTeamScore = function(isCurrentTeamHome) {
+                // Determine if opponent has had a possession yet
+                let isOpponentFirst = isCurrentTeamHome 
+                    ? (self.awayTeamOTPossessions() === 0)
+                    : (self.homeTeamOTPossessions() === 0);
+                
+                // Determine if this is the first possession IN THE ENTIRE OT (not just for this team)
+                let isEntirelyFirstOTPossession = (self.homeTeamOTPossessions() === 0 && self.awayTeamOTPossessions() === 0);
+                
+                // Generate a random OT score outcome
+                let rand = Math.random();
+                let score;
+                
+                if (isEntirelyFirstOTPossession) {
+                    // Opening drive of OT: can only score 0, 2, 3, or 6 (no EP or 2pt attempt)
+                    // This is true regardless of regular season or playoff
+                    if (rand < 0.65) {
+                        score = 0; // No score
+                    } else if (rand < 0.75) {
+                        score = 2; // Safety
+                    } else if (rand < 0.85) {
+                        score = 3; // Field goal
+                    } else {
+                        score = 6; // Touchdown (no EP/2pt attempt)
+                    }
+                } else if (isOpponentFirst) {
+                    // Opponent hasn't possessed yet: opponent still gets guaranteed possession
+                    // Can score 0, 2, 3, 6, 7, or 8
+                    if (rand < 0.60) {
+                        score = 0; // No score
+                    } else if (rand < 0.68) {
+                        score = 2; // Safety
+                    } else if (rand < 0.78) {
+                        score = 3; // Field goal
+                    } else if (rand < 0.85) {
+                        score = 6; // Touchdown (no EP/2pt attempt)
+                    } else if (rand < 0.92) {
+                        score = 7; // Touchdown + EP
+                    } else {
+                        score = 8; // Touchdown + 2pt conversion
+                    }
+                } else {
+                    // Both teams have had possessions: sudden death active
+                    // Can score 0, 2, 3, 6, 7, or 8 (EP/2pt now allowed)
+                    if (rand < 0.60) {
+                        score = 0; // No score
+                    } else if (rand < 0.68) {
+                        score = 2; // Safety
+                    } else if (rand < 0.78) {
+                        score = 3; // Field goal
+                    } else if (rand < 0.85) {
+                        score = 6; // Touchdown (no EP/2pt attempt)
+                    } else if (rand < 0.92) {
+                        score = 7; // Touchdown + EP
+                    } else {
+                        score = 8; // Touchdown + 2pt conversion
+                    }
+                }
+                
+                return score;
+            };
+            
+            if (self.currentTeamWithBall() === self.homeTeamID()) {
+                homePoints = possessionTeamScore(true);
+            } else if (self.currentTeamWithBall() === self.awayTeamID()) {
+                awayPoints = possessionTeamScore(false);
+            }
+        } else {
+            // Regular quarters: both teams can score
+            homePoints = sim.generateQuarterScore();
+            awayPoints = sim.generateQuarterScore();
+            homePoints += Math.round(homePoints * 0.05);
         }
 
         self.homeTeamScore(self.homeTeamScore() + homePoints);
@@ -57,14 +130,88 @@ var sim = {
         playMaker.display(quarterLabel + ' simulated: ' + self.homeTeamInfo().teamName() + ' +' + homePoints + ', ' +
             self.awayTeamInfo().teamName() + ' +' + awayPoints);
 
+        // Track OT possessions and sudden-death activation
+        if (isOT) {
+            if (self.currentTeamWithBall() === self.homeTeamID()) {
+                self.homeTeamOTPossessions(self.homeTeamOTPossessions() + 1);
+                
+                // Track if Home scored TD+EP/2pt (7 or 8 points)
+                if (homePoints >= 7) {
+                    self.homeTeamScoredTDWithExtraInOT(true);
+                }
+                
+                // Check if sudden death is now active (both teams scored 7+)
+                if (self.homeTeamScoredTDWithExtraInOT() && self.awayTeamScoredTDWithExtraInOT()) {
+                    self.suddenDeathActive(true);
+                }
+                
+                // Game end logic for Home scoring in OT
+                if (homePoints > 0) {
+                    // If Away hasn't possessed yet, Home's score ends the game (opening drive rule)
+                    // If Away has possessed AND sudden death is active, Home's score ends the game
+                    if (self.awayTeamOTPossessions() === 0 || self.suddenDeathActive()) {
+                        self.gameOver(true);
+                        sim.addCompletedGameToHistory();
+                        self.ShowGameAlert('Final Score: ' + self.homeTeamInfo().teamName() + ' ' + self.homeTeamScore() +
+                            ' - ' + self.awayTeamInfo().teamName() + ' ' + self.awayTeamScore(), {
+                            title: 'Game Over',
+                            tone: 'final'
+                        });
+                        return;
+                    }
+                }
+            } else if (self.currentTeamWithBall() === self.awayTeamID()) {
+                self.awayTeamOTPossessions(self.awayTeamOTPossessions() + 1);
+                
+                // Track if Away scored TD+EP/2pt (7 or 8 points)
+                if (awayPoints >= 7) {
+                    self.awayTeamScoredTDWithExtraInOT(true);
+                }
+                
+                // Check if sudden death is now active (both teams scored 7+)
+                if (self.homeTeamScoredTDWithExtraInOT() && self.awayTeamScoredTDWithExtraInOT()) {
+                    self.suddenDeathActive(true);
+                }
+                
+                // Game end logic for Away scoring in OT
+                if (awayPoints > 0) {
+                    // If Home hasn't possessed yet, Away's score ends the game (opening drive rule)
+                    // If Home has possessed AND sudden death is active, Away's score ends the game
+                    if (self.homeTeamOTPossessions() === 0 || self.suddenDeathActive()) {
+                        self.gameOver(true);
+                        sim.addCompletedGameToHistory();
+                        self.ShowGameAlert('Final Score: ' + self.homeTeamInfo().teamName() + ' ' + self.homeTeamScore() +
+                            ' - ' + self.awayTeamInfo().teamName() + ' ' + self.awayTeamScore(), {
+                            title: 'Game Over',
+                            tone: 'final'
+                        });
+                        return;
+                    }
+                }
+            }
+            
+            // If both teams have possessed, check end of period
+            if (self.homeTeamOTPossessions() > 0 && self.awayTeamOTPossessions() > 0) {
+                self.HandleOTQuarterEnd();
+                return;
+            }
+        }
+
         self.EndQuarter();
     },
     simGame: function () {
-        let gameScore = sim.simScore();
+        let playoffGame = self.activePlayoffGame ? self.activePlayoffGame() : null;
+        let gameScore = sim.simScore(playoffGame && playoffGame.neutralSite ? 0 : undefined);
         let simmingActiveGame = self.gameStarted();
 
         if (simmingActiveGame) {
             gameScore = sim.completeCurrentGame(gameScore);
+        }
+
+        if (playoffGame) {
+            sim.breakTie(gameScore);
+            self.CompletePlayoffGame(gameScore.homeTeam.total, gameScore.awayTeam.total);
+            return;
         }
 
         self.homeTeamScore(gameScore.homeTeam.total);
@@ -88,7 +235,14 @@ var sim = {
         let homeCompletedScores = [homeBoxScore.firstQuarterScore, homeBoxScore.secondQuarterScore, homeBoxScore.thirdQuarterScore, homeBoxScore.fourthQuarterScore];
         let awayCompletedScores = [awayBoxScore.firstQuarterScore, awayBoxScore.secondQuarterScore, awayBoxScore.thirdQuarterScore, awayBoxScore.fourthQuarterScore];
 
-        for (let index = 0; index < 4; index++) {
+        //already in overtime: regulation and any overtime points stand, only a winner is still needed
+        if (self.currentQuarter() > 4) {
+            simulatedScore.homeTeam = { quarters: homeCompletedScores, overtime: homeBoxScore.overtimeScore || 0 };
+            simulatedScore.awayTeam = { quarters: awayCompletedScores, overtime: awayBoxScore.overtimeScore || 0 };
+            currentQuarterIndex = 4;
+        }
+
+        for (let index = 0; index < 4 && currentQuarterIndex < 4; index++) {
             if (index < currentQuarterIndex) {
                 simulatedScore.homeTeam.quarters[index] = homeCompletedScores[index];
                 simulatedScore.awayTeam.quarters[index] = awayCompletedScores[index];
@@ -101,7 +255,23 @@ var sim = {
 
         simulatedScore.homeTeam.total = simulatedScore.homeTeam.quarters.reduce(function (total, score) { return total + score; }, 0) + (simulatedScore.homeTeam.overtime || 0);
         simulatedScore.awayTeam.total = simulatedScore.awayTeam.quarters.reduce(function (total, score) { return total + score; }, 0) + (simulatedScore.awayTeam.overtime || 0);
+
+        //a regular season overtime can still finish tied
+        if (self.currentQuarter() > 4 && Math.random() < 0.9)
+            sim.breakTie(simulatedScore);
+
         return simulatedScore;
+    },
+    //settles a tied score with an overtime field goal
+    breakTie: function (gameScore) {
+        if (gameScore.homeTeam.total === gameScore.awayTeam.total) {
+            let winner = Math.random() < 0.5 ? gameScore.homeTeam : gameScore.awayTeam;
+            let loser = winner === gameScore.homeTeam ? gameScore.awayTeam : gameScore.homeTeam;
+            winner.overtime = (winner.overtime || 0) + 3;
+            winner.total += 3;
+            loser.overtime = loser.overtime || 0;
+        }
+        return gameScore;
     },
     addCompletedGameToHistory: function () {
         if (self.completedGameAddedToHistory() || self.gameBoxScore().length === 0)
@@ -115,12 +285,14 @@ var sim = {
 
         self.simHistory.unshift({ simNumber: self.simHistory().length + 1, boxScore: boxScore });
         self.completedGameAddedToHistory(true);
+
+        if (self.RecordPlayoffResult)
+            self.RecordPlayoffResult(self.homeTeamScore(), self.awayTeamScore());
     },
-    simScore: function () {
+    simScore: function (homeTeamAdvantage = 0.05) { // Default home team advantage is 5%, 0 for a neutral site
         // Helper function to generate a random number based on a normal distribution and average score (per 2024 season)
         //let averageScore = 22.9; //average in 2024 for both teams is 22.9 points, so setting normal max to around this number
         //let maxHistoricalPoints = 75; //max historical (as of 2025 season is 72 by one team) - adding a field goal for record breaker
-        let homeTeamAdvantage = 0.05// Default home team advantage is 5%
         function randomNormalDistribution(mean, stdDev) {
             let u1 = Math.random();
             let u2 = Math.random();

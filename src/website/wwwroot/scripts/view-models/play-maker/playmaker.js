@@ -645,6 +645,8 @@ var playMaker = {
         let kickingTeam = self.homeTeamID();
         let teamWithBallBeforeKick = self.currentTeamWithBall();
         let isBeginningOfHalfKickoff = self.isBeginningOfHalf && (kickoffType === KICKOFF_TYPES.KICKOFF || kickoffType === KICKOFF_TYPES.ONSIDE);
+        let isFieldGoalGood = false;
+        let isExtraPointGood = false;
         if (kickoffType === KICKOFF_TYPES.EXTRAPOINT && self.pointAttemptTeamId) {
             teamWithBallBeforeKick = self.pointAttemptTeamId;
             self.currentTeamWithBall(teamWithBallBeforeKick);
@@ -733,6 +735,10 @@ var playMaker = {
             if (!isBlocked && isGoodKick) {
                 _kickoffResultText += ' GOOD';
                 playMaker.addScore(kickoffType);
+                if (kickoffType === KICKOFF_TYPES.FIELDGOAL)
+                    isFieldGoalGood = true;
+                else if (kickoffType === KICKOFF_TYPES.EXTRAPOINT)
+                    isExtraPointGood = true;
             }
             else if (isBlocked) {
                 _kickoffResultText += ' Blocked';
@@ -818,8 +824,8 @@ var playMaker = {
         let kickResultStopsClock = isTouchback || isPenalty || isOnsideRecoveredByKickingTeam || isMuffedPunt;
         let kickResultNoPlayTime = isTouchback || isPenalty;
         let isFieldGoalAttempt = kickoffType === KICKOFF_TYPES.FIELDGOAL;
-        let isFieldGoalMade = isFieldGoalAttempt;
-        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalMade);
+        let isExtraPointAttempt = kickoffType === KICKOFF_TYPES.EXTRAPOINT;
+        let kickoffResult = new MODULES.Constructors.PlayResult(recordedKickYards, _kickoffResultText, false, kickoffType, false, '', false, kickResultStopsClock, kickResultNoPlayTime, false, false, isFieldGoalAttempt, isFieldGoalGood, false, isExtraPointAttempt, isExtraPointGood);
 
         //record/show play results       
         self.currentTeamWithBall(kickingTeam); //set current team with ball to kickoff team briefly to record the correct team name in the history
@@ -1427,6 +1433,13 @@ var playMaker = {
         if (thisPlaysResult.isFieldGoalMade || (isFieldGoal && !isReturn && (thisPlaysResult.playResultText || '').includes('GOOD') && !(thisPlaysResult.playResultText || '').includes('NO GOOD')))
             playStatsRecord.totalFieldGoalsMade = 1;
 
+        let isExtraPoint = (thisPlaysResult.playType || '').toLowerCase() === 'extrapoint';
+        if (thisPlaysResult.isExtraPointAttempt || (isExtraPoint && !isReturn))
+            playStatsRecord.totalExtraPointAttempts = 1;
+
+        if (thisPlaysResult.isExtraPointMade || (isExtraPoint && !isReturn && (thisPlaysResult.playResultText || '').includes('GOOD') && !(thisPlaysResult.playResultText || '').includes('NO GOOD')))
+            playStatsRecord.totalExtraPointsMade = 1;
+
         self.UpdateGameStat(playStatsRecord);
     },
 
@@ -1529,6 +1542,27 @@ var playMaker = {
 
         //update the box score
         self.UpdateBoxScore();
+
+        //OVERTIME: Flag if defense scores (safety or return TD) in OT - game ends immediately
+        if (self.isOvertimeGame && self.isOvertimeGame() && (type === SCORE_TYPES.SAFETY || (type === SCORE_TYPES.TOUCHDOWN && self.pointAttemptTeamId !== 0))) {
+            //This covers: safety by defense, and return touchdowns (pick-6 or fumble return TD)
+            //A return TD is marked with pointAttemptTeamId set to the defensive team
+            if (self.currentTeamWithBall() !== scoringTeamId) {
+                //Defense scored (not the offensive team)
+                if (self.defensiveScoredInOT && typeof self.defensiveScoredInOT === 'function') {
+                    self.defensiveScoredInOT(true);
+                }
+                self.gameOver(true);
+                sim.addCompletedGameToHistory();
+                self.StopCounter();
+                self.StopPlayClock();
+                self.ShowGameAlert('Final Score: ' + self.homeTeamInfo().teamName() + ' ' + self.homeTeamScore() +
+                    ' - ' + self.awayTeamInfo().teamName() + ' ' + self.awayTeamScore(), {
+                    title: 'Game Over - Overtime',
+                    tone: 'final'
+                });
+            }
+        }
 
         if (scoringTeam) {
             setTimeout(function () {

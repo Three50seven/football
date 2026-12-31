@@ -34,7 +34,13 @@
         if (self.gameOver())
             return 'Final';
 
-        return self.currentQuarter() >= 5 ? 'OT' : UTILITIES.getNumberWithEnding(self.currentQuarter());
+        if (self.currentQuarter() >= 5) {
+            // Calculate which OT period (1 OT, 2 OT, 3 OT, etc.)
+            let otPeriodNumber = self.currentQuarter() - 4;
+            return otPeriodNumber + ' OT';
+        }
+        
+        return UTILITIES.getNumberWithEnding(self.currentQuarter());
     });
     self.remainingTime = ko.computed(function () {
         return self.initialTime() - self.elapsedTime();
@@ -63,6 +69,12 @@
             if (typeof self.gameAlertIsOpen === 'function' && self.gameAlertIsOpen())
                 return;
 
+            // Pause clock during overtime setup (before "Start Overtime" is clicked)
+            if (typeof self.isOvertimeGame === 'function' && self.isOvertimeGame() && 
+                typeof self.otCoinTossSelected === 'function' && 
+                !self.otCoinTossSelected())
+                return;
+
             self.AdvanceTime(1);
         }, MODULES.GameVariables.TimeIntervalCountDown);
     };
@@ -83,6 +95,12 @@
             //restarts the play clock behind the player's back
             if (self.gameOver() || self.showKickoffControls() || self.pointAttemptAfterTouchDown() ||
                 (typeof self.gameAlertIsOpen === 'function' && self.gameAlertIsOpen()))
+                return;
+
+            // Pause play clock during overtime setup (before "Start Overtime" is clicked)
+            if (typeof self.isOvertimeGame === 'function' && self.isOvertimeGame() && 
+                typeof self.otCoinTossSelected === 'function' && 
+                !self.otCoinTossSelected())
                 return;
 
             self.playClockRemaining(self.playClockRemaining() - 1);
@@ -250,11 +268,25 @@
         }
         else if (endingQuarter === 4) {
             if (self.homeTeamScore() === self.awayTeamScore()) {
-                let overtimeReceiver = UTILITIES.getRandomInt(1, 2) === 1 ? self.homeTeamID() : self.awayTeamID();
-                self.RecordOvertimeCoinToss(overtimeReceiver);
-                self.PreparePeriodKickoff(overtimeReceiver);
-                self.ShowGameAlert('End of regulation - the score is tied, heading to overtime!', {
-                    title: 'End of Regulation',
+                // Reset coin toss for overtime
+                self.coinTossValue(0);
+                
+                // Randomly determine coin toss winner
+                let coinFlip = UTILITIES.getRandomInt(1, 2); // 1 = home, 2 = away
+                let overtimeReceiver = coinFlip === 1 ? self.homeTeamID() : self.awayTeamID();
+                
+                // Set coin toss state for UI
+                self.coinTossWinner(overtimeReceiver);
+                self.coinTossLoser(overtimeReceiver === self.homeTeamID() ? self.awayTeamID() : self.homeTeamID());
+                self.coinTossWinningOption('receive'); // Default to receive
+                self.teamReceivingInitialKickoff(overtimeReceiver);
+                
+                if (self.InitializeOvertime && typeof self.InitializeOvertime === 'function') {
+                    self.InitializeOvertime(!!(self.isPlayoffGame && self.isPlayoffGame()));
+                }
+                
+                self.ShowGameAlert('End of regulation - the score is tied, heading to overtime!\n\nUse the coin toss controls below to decide who receives the kickoff.', {
+                    title: 'Overtime - Coin Toss',
                     tone: 'quarter'
                 });
             }
@@ -269,13 +301,10 @@
             }
         }
         else if (endingQuarter >= 5) {
-            self.gameOver(true);
-            sim.addCompletedGameToHistory();
-            self.ShowGameAlert('Final Score: ' + self.homeTeamInfo().teamName() + ' ' + self.homeTeamScore() +
-                ' - ' + self.awayTeamInfo().teamName() + ' ' + self.awayTeamScore(), {
-                title: 'Game Over',
-                tone: 'final'
-            });
+            //OVERTIME QUARTER END HANDLING
+            if (self.HandleOTQuarterEnd && typeof self.HandleOTQuarterEnd === 'function') {
+                self.HandleOTQuarterEnd();
+            }
         }
         else {
             //the quarter break is an administrative stoppage - the clock stays stopped until the next snap, and

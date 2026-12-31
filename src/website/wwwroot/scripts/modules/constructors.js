@@ -1,7 +1,7 @@
 //CONSTRUCTORS
 MODULES.Constructors = (function () {
     return {
-        GamePlayStatRecord: function (teamId, teamName, totalPlayCount, totalYardsRushing, totalYardsPassing, totalTimePossession, totalTurnovers, totalFirstDowns, totalPenalties = 0, totalPenaltyYards = 0, totalThirdDownConversions = 0, totalFourthDownConversions = 0, totalFieldGoalAttempts = 0, totalFieldGoalsMade = 0, totalPenaltySide = 'NONE') {
+        GamePlayStatRecord: function (teamId, teamName, totalPlayCount, totalYardsRushing, totalYardsPassing, totalTimePossession, totalTurnovers, totalFirstDowns, totalPenalties = 0, totalPenaltyYards = 0, totalThirdDownConversions = 0, totalFourthDownConversions = 0, totalFieldGoalAttempts = 0, totalFieldGoalsMade = 0, totalExtraPointAttempts = 0, totalExtraPointsMade = 0, totalPenaltySide = 'NONE') {
             this.teamId = teamId;
             this.teamName = teamName;
             this.totalPlayCount = totalPlayCount;
@@ -28,6 +28,8 @@ MODULES.Constructors = (function () {
             this.totalFourthDownConversions = totalFourthDownConversions;
             this.totalFieldGoalAttempts = totalFieldGoalAttempts;
             this.totalFieldGoalsMade = totalFieldGoalsMade;
+            this.totalExtraPointAttempts = totalExtraPointAttempts;
+            this.totalExtraPointsMade = totalExtraPointsMade;
             this.fullTeamName = UTILITIES.getFullTeamName(this.teamName, this.teamId);
             this.totalTimePossessionDisplay = UTILITIES.getTimeDisplay(this.totalTimePossession);
         },
@@ -43,7 +45,7 @@ MODULES.Constructors = (function () {
             this.totalScore = totalScore;
             this.teamImagePath = UTILITIES.getTeamImagePath(this.teamId);
         },
-        PlayResult: function (yards, playText, isTurnover = false, playType = '', isFirstDown = false, displayText = '', stopsGameClock = false, deadBallStopsClock = false, noPlayTime = false, isThirdDownConversion = false, isFourthDownConversion = false, isFieldGoalAttempt = false, isFieldGoalMade = false, isPenalty = false) {
+        PlayResult: function (yards, playText, isTurnover = false, playType = '', isFirstDown = false, displayText = '', stopsGameClock = false, deadBallStopsClock = false, noPlayTime = false, isThirdDownConversion = false, isFourthDownConversion = false, isFieldGoalAttempt = false, isFieldGoalMade = false, isPenalty = false, isExtraPointAttempt = false, isExtraPointMade = false) {
             this.yards = yards;
             this.playResultText = playText;
             this.isTurnover = isTurnover;
@@ -57,6 +59,8 @@ MODULES.Constructors = (function () {
             this.isFourthDownConversion = isFourthDownConversion;
             this.isFieldGoalAttempt = isFieldGoalAttempt;
             this.isFieldGoalMade = isFieldGoalMade;
+            this.isExtraPointAttempt = isExtraPointAttempt;
+            this.isExtraPointMade = isExtraPointMade;
             this.isPenalty = isPenalty;
             this.isFumbleLost = false;
             this.isInterception = false;
@@ -95,12 +99,14 @@ MODULES.Constructors = (function () {
             this.gameClock = gameClock;
             this.fullTeamName = UTILITIES.getFullTeamName(this.teamName, this.teamId);
         },
-        TeamArrayRecord: function (teamId, teamColor, teamCity, teamMascot, teamAbbreviation) {
+        TeamArrayRecord: function (teamId, teamColor, teamCity, teamMascot, teamAbbreviation, teamConference, teamDivision) {
             this.teamId = teamId;
             this.teamColor = teamColor;
             this.teamCity = teamCity;
             this.teamMascot = teamMascot;
             this.teamAbbreviation = teamAbbreviation;
+            this.conference = teamConference;
+            this.division = teamDivision;            
             this.teamCityAndName = function () {
                 if (!this.teamCity || !this.teamMascot)
                     return '';
