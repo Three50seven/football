@@ -22,6 +22,9 @@ function createPage(storage = {}) {
         },
         setItem(key, value) {
             storage[key] = value;
+        },
+        removeItem(key) {
+            delete storage[key];
         }
     };
     const context = vm.createContext({
@@ -52,7 +55,8 @@ function createPage(storage = {}) {
     context.HELPERS.getTeamInfo = teamId => context.MODULES.GameVariables.Teams.find(team => team.teamId === teamId);
     vm.runInContext(read('view-models/playoffs/playoffs.model.js'), context);
     context.ResetTeams = () => {};
-    context.ShowGameAlert = () => {};
+    context.gameAlerts = [];
+    context.ShowGameAlert = message => context.gameAlerts.push(message);
     return { context, storage };
 }
 
@@ -62,7 +66,9 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
 
     context.OpenPlayoffs();
     context.SimAllPlayoffs();
-    const saved = JSON.parse(storage[key]);
+    const savedDocument = JSON.parse(storage[key]);
+    assert.equal(savedDocument.version, 1);
+    const saved = savedDocument.seasons;
     const currentYear = String(new Date().getFullYear());
     assert.ok(saved[currentYear]);
     assert.ok(context.playoffs.winnerOf(saved[currentYear].superBowl));
@@ -73,7 +79,7 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
         context.playoffs.generateSeason(context.MODULES.GameVariables.Teams));
     previousBracket.year = previousYear;
     saved[previousYear] = previousBracket;
-    storage[key] = JSON.stringify(saved);
+    storage[key] = JSON.stringify({ version: 1, seasons: saved });
 
     context.LoadPlayoffYear(null, { target: { value: previousYear } });
     assert.equal(context.playoffView().year, previousYear);
@@ -88,4 +94,18 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
     const historicalJSON = storage[key];
     context.SimAllPlayoffs();
     assert.equal(storage[key], historicalJSON);
+
+    const invalidJSON = JSON.stringify({ version: 2, seasons: saved });
+    context.ImportPlayoffHistory(invalidJSON);
+    assert.equal(storage[key], historicalJSON);
+    assert.ok(context.gameAlerts.at(-1).includes('version 1'));
+
+    context.ImportPlayoffHistory(JSON.stringify({ version: 1, seasons: { [currentYear]: saved[currentYear] } }));
+    assert.equal(context.adminImportRequested(), true);
+    assert.equal(storage[key], historicalJSON);
+    context.ConfirmPlayoffHistoryImport();
+    assert.deepEqual(Object.keys(JSON.parse(storage[key]).seasons), [currentYear]);
+    context.ResetPlayoffHistory();
+    assert.equal(storage[key], undefined);
+    assert.deepEqual(Array.from(context.playoffYears()), [currentYear]);
 });
