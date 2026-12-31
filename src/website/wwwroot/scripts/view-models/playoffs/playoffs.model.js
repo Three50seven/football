@@ -193,6 +193,7 @@
         return {
             id: game.id,
             decided: winner !== null,
+            canEdit: self.canEditSelectedPlayoffYear(),
             sides: [
                 sideView(game.awayId, game.awaySeed, game.awayScore, winner),
                 sideView(game.homeId, game.homeSeed, game.homeScore, winner)
@@ -228,6 +229,7 @@
 
         self.playoffView({
             year: bracket.year,
+            canEdit: self.canEditSelectedPlayoffYear(),
             champion: champion ? sideView(champion.teamId, champion.seed, null, champion) : null,
             hasPendingGames: playoffs.pendingGames(bracket).length > 0,
             superBowl: bracket.superBowl ? [gameView(bracket.superBowl)] : [],

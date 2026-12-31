@@ -73,6 +73,7 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
     assert.ok(saved[currentYear]);
     assert.ok(context.playoffs.winnerOf(saved[currentYear].superBowl));
     assert.equal(context.playoffView().year, currentYear);
+    assert.equal(context.playoffView().canEdit, true);
 
     const previousYear = String(Number(currentYear) - 1);
     const previousBracket = context.playoffs.createBracket(
@@ -83,6 +84,7 @@ test('playoff seasons persist by year and historical seasons load read-only', ()
 
     context.LoadPlayoffYear(null, { target: { value: previousYear } });
     assert.equal(context.playoffView().year, previousYear);
+    assert.equal(context.playoffView().canEdit, false);
     assert.equal(context.canEditSelectedPlayoffYear(), false);
     assert.ok(context.playoffYears().includes(previousYear));
 

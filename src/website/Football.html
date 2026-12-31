@@ -58,9 +58,9 @@
                     <!-- ko with: playoffView -->
                     <div class="playoff-actions">
                         <h2>Playoff Bracket - <span data-bind="text: year"></span></h2>
-                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames && $root.canEditSelectedPlayoffYear()">Sim Round</button>
-                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames && $root.canEditSelectedPlayoffYear()">Sim All</button>
-                        <button class="btn-default" data-bind="click: NewPlayoffSeason, visible: $root.canEditSelectedPlayoffYear()">New Season</button>
+                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames && canEdit">Sim Round</button>
+                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames && canEdit">Sim All</button>
+                        <button class="btn-default" data-bind="click: NewPlayoffSeason, visible: canEdit">New Season</button>
                         <button class="btn-default" data-bind="click: ClosePlayoffs">Exit Playoffs</button>
                     </div>
                     <!-- ko with: champion -->
@@ -700,7 +700,7 @@
                     <strong data-bind="text: score"></strong>
                 </div>
                 <!-- /ko -->
-                <div class="playoff-game-actions" data-bind="visible: !decided && $root.canEditSelectedPlayoffYear()">
+                <div class="playoff-game-actions" data-bind="visible: !decided && canEdit">
                     <button class="btn-default btn-default-small" data-bind="click: PlayPlayoffGame">Play</button>
                     <button class="btn-default btn-default-small" data-bind="click: SimPlayoffGame">Sim</button>
                 </div>
