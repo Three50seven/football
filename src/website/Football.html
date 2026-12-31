@@ -26,6 +26,13 @@
                     <button class="btn-default btn-default-small" data-bind="click: ResetGameForCoinToss, visible: gameOver() && !isPlayoffGame()">Start New Game</button>
                     <button class="btn-default btn-default-small" data-bind="click: OpenPlayoffs, visible: !gameStarted() && !showPlayoffs() && !isPlayoffGame()">Playoffs</button>
                     <button class="btn-default btn-default-small" data-bind="click: OpenPlayoffs, visible: isPlayoffGame() && (!gameStarted() || gameOver())">Back to Bracket</button>
+                    <button type="button" class="admin-gear-button" aria-label="Open admin settings" title="Admin settings"
+                        data-bind="click: OpenAdmin, visible: (!gameStarted() || gameOver()) && !isPlayoffGame()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1L11 21h4l.4-2.9a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4z"></path>
+                            <circle cx="13" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
                 </div>
                 <div class="team-images-container">
                     <div class="team-images" data-bind="visible: awayTeamID() > 0">
@@ -44,12 +51,16 @@
             <!--END of div header-->
             <div id="body">
                 <div id="playoffs" data-bind="visible: showPlayoffs">
+                    <label class="playoff-year-picker">
+                        Season
+                        <select aria-label="Playoff season" data-bind="options: playoffYears, value: selectedPlayoffYear, optionsCaption: 'Select a season', event: { change: LoadPlayoffYear }"></select>
+                    </label>
                     <!-- ko with: playoffView -->
                     <div class="playoff-actions">
-                        <h2>Playoff Bracket</h2>
-                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames">Sim Round</button>
-                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames">Sim All</button>
-                        <button class="btn-default" data-bind="click: NewPlayoffSeason">New Season</button>
+                        <h2>Playoff Bracket - <span data-bind="text: year"></span></h2>
+                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames && canEdit">Sim Round</button>
+                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames && canEdit">Sim All</button>
+                        <button class="btn-default" data-bind="click: NewPlayoffSeason, visible: canEdit">New Season</button>
                         <button class="btn-default" data-bind="click: ClosePlayoffs">Exit Playoffs</button>
                     </div>
                     <!-- ko with: champion -->
@@ -83,10 +94,13 @@
                                             <th scope="col">Seed</th>
                                             <th scope="col">Team</th>
                                             <th scope="col">Division</th>
-                                            <th scope="col">W-L-T</th>
+                                            <th scope="col" title="Overall wins-losses-ties">Overall</th>
+                                            <th scope="col" title="Wins plus half of ties divided by overall games">Overall Win %</th>
                                             <th scope="col" title="Points for">PF</th>
                                             <th scope="col" title="Points against">PA</th>
-                                            <th scope="col" title="Division record">Div</th>
+                                            <th scope="col" title="Net points (points for minus points against)">Net</th>
+                                            <th scope="col" title="Division record">Division</th>
+                                            <th scope="col" title="Division wins plus half of ties divided by division games">Division Win %</th>
                                             <th scope="col" title="Intra-conference record">Conf</th>
                                             <th scope="col" title="Inter-conference record">Inter</th>
                                         </tr>
@@ -100,9 +114,12 @@
                                             </td>
                                             <td data-bind="text: division"></td>
                                             <td data-bind="text: record"></td>
+                                            <td data-bind="text: overallWinPercentage"></td>
                                             <td data-bind="text: pointsFor"></td>
                                             <td data-bind="text: pointsAgainst"></td>
+                                            <td data-bind="text: pointDifferential"></td>
                                             <td data-bind="text: divisionRecord"></td>
+                                            <td data-bind="text: divisionWinPercentage"></td>
                                             <td data-bind="text: conferenceRecord"></td>
                                             <td data-bind="text: interConferenceRecord"></td>
                                         </tr>
@@ -634,6 +651,36 @@
                         <button type="button" id="gameAlertOkButton" class="btn-default" data-bind="click: DismissGameAlert, text: gameAlertButtonText"></button>
                     </div>
                 </div>
+                <div id="adminOverlay" data-bind="visible: adminOpen, event: { click: CloseAdmin }">
+                    <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle"
+                        data-bind="event: { click: function (viewModel, event) { event.stopPropagation(); } }">
+                        <button type="button" class="admin-close-button" aria-label="Close admin settings"
+                            data-bind="click: CloseAdmin">×</button>
+                        <h2 id="adminTitle">Admin settings</h2>
+                        <p>Export or replace saved playoff seasons with a version 1 JSON backup.</p>
+                        <div class="admin-actions" data-bind="visible: !adminImportRequested() && !adminResetRequested()">
+                            <button type="button" class="btn-default" data-bind="click: ExportPlayoffHistory">Download JSON</button>
+                            <label class="admin-upload-field">
+                                Upload versioned JSON
+                                <input id="playoffHistoryUpload" class="admin-file-input" type="file" accept=".json,application/json"
+                                    aria-label="Upload versioned playoff JSON" data-bind="event: { change: UploadPlayoffHistory }" />
+                            </label>
+                        </div>
+                        <div class="admin-reset">
+                            <button type="button" class="btn-default" data-bind="click: RequestPlayoffHistoryReset, visible: !adminResetRequested() && !adminImportRequested()">Reset saved playoff data</button>
+                            <div class="admin-reset-confirm" data-bind="visible: adminImportRequested">
+                            <p>Importing replaces all saved playoff history in this browser. Continue?</p>
+                            <button type="button" class="btn-default" data-bind="click: ConfirmPlayoffHistoryImport">Confirm import</button>
+                            <button type="button" class="btn-default" data-bind="click: CancelPlayoffHistoryImport">Cancel</button>
+                            </div>
+                            <div class="admin-reset-confirm" data-bind="visible: adminResetRequested">
+                                <p>This permanently removes all saved playoff seasons from this browser.</p>
+                                <button type="button" class="btn-default admin-reset-confirm-button" data-bind="click: ResetPlayoffHistory">Confirm reset</button>
+                                <button type="button" class="btn-default" data-bind="click: CancelPlayoffHistoryReset">Cancel</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
             </div>
             <div id="footer">
                 Copyright Note: All images and logos belong to the NFL - this is just
@@ -653,7 +700,7 @@
                     <strong data-bind="text: score"></strong>
                 </div>
                 <!-- /ko -->
-                <div class="playoff-game-actions" data-bind="visible: !decided">
+                <div class="playoff-game-actions" data-bind="visible: !decided && canEdit">
                     <button class="btn-default btn-default-small" data-bind="click: PlayPlayoffGame">Play</button>
                     <button class="btn-default btn-default-small" data-bind="click: SimPlayoffGame">Sim</button>
                 </div>

@@ -115,6 +115,10 @@ var playoffs = {
         return played ? (record.wins + record.ties / 2) / played : 0;
     },
 
+    formatWinPercentage: function (record) {
+        return playoffs.winPercentage(record).toFixed(3).replace(/^0/, '');
+    },
+
     recordOf: function (games) {
         return games.reduce((record, game) => playoffs.addToRecord(record, game.pointsFor, game.pointsAgainst), playoffs.emptyRecord());
     },

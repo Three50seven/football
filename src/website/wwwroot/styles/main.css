@@ -2211,6 +2211,108 @@ input[type="submit"].btn-default:hover {
     #diceValues { flex-direction: row; align-items: center; }     
 }
 
+    .admin-gear-button {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+        border: 1px solid var(--broadcast-line);
+        border-radius: 6px;
+        background: var(--broadcast-panel-raised);
+        color: var(--broadcast-ink);
+        cursor: pointer;
+    }
+
+    .admin-gear-button svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+        stroke: var(--broadcast-panel-raised);
+        stroke-width: 1.5px;
+    }
+
+    #adminOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(4, 10, 17, 0.72);
+        backdrop-filter: blur(4px);
+    }
+
+    .admin-dialog {
+        position: relative;
+        width: min(100%, 480px);
+        padding: 28px;
+        border: 1px solid var(--broadcast-line);
+        border-top: 3px solid var(--broadcast-accent);
+        border-radius: 10px;
+        background: var(--broadcast-panel);
+        box-shadow: var(--broadcast-shadow);
+        color: var(--broadcast-ink);
+        text-align: center;
+    }
+
+    .admin-dialog h2 {
+        margin: 0 0 8px;
+    }
+
+    .admin-dialog > p,
+    .admin-reset-confirm p {
+        color: var(--broadcast-muted);
+    }
+
+    .admin-close-button {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        border: 0;
+        background: transparent;
+        color: var(--broadcast-muted);
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    .admin-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin: 22px 0;
+    }
+
+    .admin-upload-field {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0;
+        color: var(--broadcast-muted);
+        font-size: 0.9rem;
+        text-align: left;
+    }
+
+    .admin-file-input {
+        max-width: 100%;
+        color: var(--broadcast-ink);
+    }
+
+    .admin-reset {
+        padding-top: 16px;
+        border-top: 1px solid var(--broadcast-line);
+    }
+
+    .admin-reset-confirm-button {
+        border-color: #b84242;
+        background: #8e2c32;
+    }
+
 #pauseOverlay {
     position: fixed;
     inset: 0;
@@ -2878,6 +2980,19 @@ input[type="submit"].btn-default:hover {
     margin: 0 auto;
     padding-bottom: 30px; /* clears the fixed footer */
     text-align: center;
+}
+
+.playoff-year-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    font-weight: bold;
+}
+
+.playoff-year-picker select {
+    min-height: 36px;
+    padding: 4px 8px;
 }
 
 .playoff-actions .btn-default {

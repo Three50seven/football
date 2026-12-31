@@ -49,6 +49,12 @@ test('a generated season follows the 17 game schedule and seeds division champio
     }
 });
 
+test('winning percentage counts ties as half a win and displays three decimals', () => {
+    assert.equal(playoffs.formatWinPercentage({ wins: 5, losses: 5, ties: 0 }), '.500');
+    assert.equal(playoffs.formatWinPercentage({ wins: 4, losses: 4, ties: 2 }), '.500');
+    assert.equal(playoffs.formatWinPercentage({ wins: 5, losses: 10, ties: 0 }), '.333');
+});
+
 test('head-to-head decides a tie ahead of point differential', () => {
     const entries = [1, 2].map(teamId => ({ teamId, conference: 'AFC', division: 'East', coinToss: 0 }))
         .concat({ teamId: 3, conference: 'AFC', division: 'North', coinToss: 0 });
