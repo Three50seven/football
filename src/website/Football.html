@@ -44,12 +44,16 @@
             <!--END of div header-->
             <div id="body">
                 <div id="playoffs" data-bind="visible: showPlayoffs">
+                    <label class="playoff-year-picker">
+                        Season
+                        <select aria-label="Playoff season" data-bind="options: playoffYears, value: selectedPlayoffYear, optionsCaption: 'Select a season', event: { change: LoadPlayoffYear }"></select>
+                    </label>
                     <!-- ko with: playoffView -->
                     <div class="playoff-actions">
-                        <h2>Playoff Bracket</h2>
-                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames">Sim Round</button>
-                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames">Sim All</button>
-                        <button class="btn-default" data-bind="click: NewPlayoffSeason">New Season</button>
+                        <h2>Playoff Bracket - <span data-bind="text: year"></span></h2>
+                        <button class="btn-default" data-bind="click: SimPlayoffRound, visible: hasPendingGames && $root.canEditSelectedPlayoffYear()">Sim Round</button>
+                        <button class="btn-default" data-bind="click: SimAllPlayoffs, visible: hasPendingGames && $root.canEditSelectedPlayoffYear()">Sim All</button>
+                        <button class="btn-default" data-bind="click: NewPlayoffSeason, visible: $root.canEditSelectedPlayoffYear()">New Season</button>
                         <button class="btn-default" data-bind="click: ClosePlayoffs">Exit Playoffs</button>
                     </div>
                     <!-- ko with: champion -->
@@ -83,10 +87,13 @@
                                             <th scope="col">Seed</th>
                                             <th scope="col">Team</th>
                                             <th scope="col">Division</th>
-                                            <th scope="col">W-L-T</th>
+                                            <th scope="col" title="Overall wins-losses-ties">Overall</th>
+                                            <th scope="col" title="Win-loss-tie percentages">Overall W-L-T %</th>
                                             <th scope="col" title="Points for">PF</th>
                                             <th scope="col" title="Points against">PA</th>
-                                            <th scope="col" title="Division record">Div</th>
+                                            <th scope="col" title="Net points (points for minus points against)">Net</th>
+                                            <th scope="col" title="Division record">Division</th>
+                                            <th scope="col" title="Division win-loss-tie percentages">Division W-L-T %</th>
                                             <th scope="col" title="Intra-conference record">Conf</th>
                                             <th scope="col" title="Inter-conference record">Inter</th>
                                         </tr>
@@ -100,9 +107,12 @@
                                             </td>
                                             <td data-bind="text: division"></td>
                                             <td data-bind="text: record"></td>
+                                            <td data-bind="text: overallPercentages"></td>
                                             <td data-bind="text: pointsFor"></td>
                                             <td data-bind="text: pointsAgainst"></td>
+                                            <td data-bind="text: pointDifferential"></td>
                                             <td data-bind="text: divisionRecord"></td>
+                                            <td data-bind="text: divisionPercentages"></td>
                                             <td data-bind="text: conferenceRecord"></td>
                                             <td data-bind="text: interConferenceRecord"></td>
                                         </tr>
@@ -653,7 +663,7 @@
                     <strong data-bind="text: score"></strong>
                 </div>
                 <!-- /ko -->
-                <div class="playoff-game-actions" data-bind="visible: !decided">
+                <div class="playoff-game-actions" data-bind="visible: !decided && $root.canEditSelectedPlayoffYear()">
                     <button class="btn-default btn-default-small" data-bind="click: PlayPlayoffGame">Play</button>
                     <button class="btn-default btn-default-small" data-bind="click: SimPlayoffGame">Sim</button>
                 </div>

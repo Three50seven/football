@@ -2880,6 +2880,19 @@ input[type="submit"].btn-default:hover {
     text-align: center;
 }
 
+.playoff-year-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    font-weight: bold;
+}
+
+.playoff-year-picker select {
+    min-height: 36px;
+    padding: 4px 8px;
+}
+
 .playoff-actions .btn-default {
     margin: 0 4px 8px;
 }
